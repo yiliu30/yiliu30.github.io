@@ -92,10 +92,10 @@ jobs:
           # Guard against missing newly published visualizations.
           test -f public/viz/spatial_tiling_q_kv_visualizer.html
           test -f public/viz/intel_xe_stall_atlas.html
-      - name: Add project links to published visualizations
+      - name: Add project links and original HTML downloads
         run: |
           python3 scripts/inject_viz_nav.py --self-test
-          python3 scripts/inject_viz_nav.py public/viz
+          python3 scripts/inject_viz_nav.py public/viz --source-directory .viz-source/viz
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
