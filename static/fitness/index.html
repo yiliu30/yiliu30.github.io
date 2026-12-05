@@ -1663,24 +1663,184 @@
       label {
         touch-action: manipulation;
       }
+
+      .dashboard > .sound-panel {
+        display: none;
+      }
+
+      .timing-panel {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        column-gap: 10px;
+        padding: 14px;
+      }
+
+      .timing-panel .panel-heading {
+        display: none;
+      }
+
+      .timing-panel .field {
+        margin-top: 0;
+      }
+
+      .timing-panel .quick-preset-field {
+        grid-column: 1 / -1;
+      }
+
+      .timing-panel .quick-preset-field .field-label-row {
+        display: none;
+      }
+
+      .timing-panel .timing-interval-field {
+        grid-column: 1;
+        margin-top: 13px;
+      }
+
+      .timing-panel .timing-delay-field {
+        grid-column: 2;
+        margin-top: 13px;
+      }
+
+      .timing-panel .timing-plays-field {
+        grid-column: 1 / -1;
+        margin-top: 13px;
+      }
+
+      .timing-panel .divider {
+        display: none;
+      }
+
+      .timing-panel .field-label-row {
+        min-height: 0;
+        margin-bottom: 6px;
+      }
+
+      .timing-panel .field-label-row label,
+      .timing-panel .custom-label {
+        font-size: 12px;
+      }
+
+      .timing-panel .field-label-row .caption {
+        display: none;
+      }
+
+      .timing-panel .interval-preset-row,
+      .timing-panel .delay-preset-row {
+        display: none;
+      }
+
+      .timing-panel .number-field {
+        height: 48px;
+        padding: 0 11px;
+        border-radius: 12px;
+      }
+
+      .timing-panel .number-field input {
+        font-size: 20px;
+      }
+
+      .timing-panel .number-suffix {
+        font-size: 9px;
+      }
+
+      .timing-panel .delay-row {
+        grid-template-columns: 1fr;
+      }
+
+      .timing-panel .plays-row {
+        grid-template-columns: minmax(88px, 0.6fr) minmax(0, 1.4fr);
+        gap: 7px;
+      }
+
+      .timing-panel .switch-control {
+        min-height: 48px;
+        gap: 8px;
+        padding: 0 10px;
+        font-size: 11px;
+      }
+
+      .timing-panel .switch-track {
+        width: 34px;
+        height: 20px;
+      }
+
+      .timing-panel .switch-track span {
+        width: 14px;
+        height: 14px;
+      }
+
+      .timing-panel .switch-control input:checked + .switch-track span {
+        transform: translateX(14px);
+      }
+
+      .timing-panel .plays-preset-row {
+        gap: 5px;
+        margin: 7px 0 0;
+      }
+
+      .timing-panel .preset {
+        min-height: 34px;
+        padding: 0 10px;
+        font-size: 11px;
+      }
+
+      .timing-panel .check-row {
+        gap: 8px;
+        margin-top: 9px;
+        font-size: 11px;
+      }
+
+      .timing-panel .check-indicator {
+        width: 16px;
+        height: 16px;
+      }
+
+      .timing-panel .helper {
+        display: none;
+      }
+
+      .transport-detail {
+        display: none;
+      }
     }
 
     @media (max-width: 370px) {
       .transport {
-        grid-template-columns: 1fr;
-        text-align: center;
+        grid-template-columns: auto minmax(0, 1fr);
+        gap: 10px;
+        text-align: left;
       }
 
       .ring-wrap {
-        justify-self: center;
+        justify-self: start;
+      }
+
+      .ring {
+        width: 92px;
+      }
+
+      .transport h2 {
+        font-size: 18px;
       }
 
       .transport-status-row {
-        justify-content: center;
+        justify-content: flex-start;
       }
 
       .play-stats {
-        margin-left: 0;
+        margin-left: auto;
+      }
+
+      .timing-panel {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      }
+
+      .timing-panel .timing-interval-field {
+        grid-column: 1;
+      }
+
+      .timing-panel .timing-delay-field {
+        grid-column: 2;
       }
     }
   </style>
@@ -1726,7 +1886,7 @@
       </section>
 
       <div class="dashboard">
-        <section class="panel settings-panel" aria-labelledby="timingTitle">
+        <section class="panel settings-panel timing-panel" aria-labelledby="timingTitle">
           <div class="panel-heading">
             <span class="step" aria-hidden="true">01</span>
             <div>
@@ -1749,12 +1909,12 @@
             </div>
           </div>
 
-          <div class="field">
+          <div class="field timing-interval-field">
             <div class="field-label-row">
               <label for="intervalInput">Play every</label>
               <span class="caption">custom interval in seconds</span>
             </div>
-            <div class="preset-row" role="group" aria-label="Interval presets">
+            <div class="preset-row interval-preset-row" role="group" aria-label="Interval presets">
               <button class="preset" type="button" data-seconds="5" aria-pressed="true">5 sec</button>
               <button class="preset" type="button" data-seconds="10" aria-pressed="false">10 sec</button>
               <button class="preset" type="button" data-seconds="30" aria-pressed="false">30 sec</button>
@@ -1767,7 +1927,7 @@
             </div>
           </div>
 
-          <div class="field">
+          <div class="field timing-delay-field">
             <div class="field-label-row">
               <label for="delayInput">Start delay</label>
               <span class="caption">wait before the schedule begins</span>
@@ -1788,7 +1948,7 @@
 
           <div class="divider"></div>
 
-          <div class="field">
+          <div class="field timing-plays-field">
             <div class="field-label-row">
               <label for="playsInput">Total plays</label>
               <span class="caption">before stopping automatically</span>
@@ -1820,7 +1980,7 @@
           </div>
         </section>
 
-        <section class="panel settings-panel" aria-labelledby="melodyTitle">
+        <section class="panel settings-panel sound-panel" aria-labelledby="melodyTitle">
           <div class="panel-heading">
             <span class="step" aria-hidden="true">02</span>
             <div>
@@ -3101,6 +3261,16 @@
       });
 
       loadSettings();
+
+      // Phone edition keeps a fixed, known-good audio configuration.
+      songSelect.value = "chime";
+      customNotes.value = DEFAULT_CUSTOM_NOTES;
+      finalSongToggle.checked = true;
+      finalModeSelect.value = "extra";
+      finalSongSelect.value = "ding";
+      finalCustomNotes.value = DEFAULT_FINAL_NOTES;
+      volumeInput.value = "70";
+
       updateVolumeUI();
       updateIdle();
     })();
