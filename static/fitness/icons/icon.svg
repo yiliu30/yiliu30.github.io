@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <defs>
+    <radialGradient id="tealGlow" cx="18%" cy="8%" r="82%">
+      <stop offset="0" stop-color="#6ef3c5" stop-opacity=".34"/>
+      <stop offset=".56" stop-color="#6ef3c5" stop-opacity=".06"/>
+      <stop offset="1" stop-color="#6ef3c5" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="warmGlow" cx="92%" cy="96%" r="72%">
+      <stop offset="0" stop-color="#ffd17a" stop-opacity=".24"/>
+      <stop offset="1" stop-color="#ffd17a" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="panel" x1="96" y1="70" x2="428" y2="452" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#112b35"/>
+      <stop offset="1" stop-color="#07141a"/>
+    </linearGradient>
+    <linearGradient id="note" x1="180" y1="115" x2="382" y2="390" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#f2fff9"/>
+      <stop offset=".45" stop-color="#a4ffdf"/>
+      <stop offset="1" stop-color="#55deb0"/>
+    </linearGradient>
+    <filter id="shadow" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="14" stdDeviation="18" flood-color="#000000" flood-opacity=".38"/>
+    </filter>
+  </defs>
+  <rect width="512" height="512" fill="#050d12"/>
+  <rect width="512" height="512" fill="url(#tealGlow)"/>
+  <rect width="512" height="512" fill="url(#warmGlow)"/>
+  <rect x="62" y="62" width="388" height="388" rx="110" fill="url(#panel)" stroke="#6ef3c5" stroke-opacity=".22" stroke-width="4" filter="url(#shadow)"/>
+  <circle cx="150" cy="142" r="112" fill="none" stroke="#6ef3c5" stroke-opacity=".08" stroke-width="2"/>
+  <path d="M201 151 377 111v50L201 201z" fill="url(#note)"/>
+  <rect x="201" y="166" width="23" height="205" rx="11.5" fill="url(#note)"/>
+  <rect x="354" y="126" width="23" height="204" rx="11.5" fill="url(#note)"/>
+  <ellipse cx="177" cy="368" rx="48" ry="35" transform="rotate(-18 177 368)" fill="url(#note)"/>
+  <ellipse cx="330" cy="328" rx="48" ry="35" transform="rotate(-18 330 328)" fill="url(#note)"/>
+  <circle cx="405" cy="384" r="11" fill="#ffd17a"/>
+</svg>
