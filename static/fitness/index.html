@@ -2414,8 +2414,23 @@
 
         async resume() {
           this.init();
-          if (this.ctx.state !== "running") {
-            await this.ctx.resume();
+          if ("audioSession" in navigator) {
+            try {
+              navigator.audioSession.type = "playback";
+            } catch (error) {
+              // Audio Session API is optional.
+            }
+          }
+
+          for (let attempt = 0; attempt < 3 && this.ctx.state !== "running"; attempt += 1) {
+            try {
+              await this.ctx.resume();
+            } catch (error) {
+              // Retry below; Safari can reject resume during an interruption.
+            }
+            if (this.ctx.state !== "running") {
+              await new Promise((resolve) => setTimeout(resolve, 80));
+            }
           }
           if (this.ctx.state !== "running") {
             throw new Error("Safari is still blocking audio.");
@@ -2453,11 +2468,9 @@
           });
         },
 
-        play(song) {
+        async play(song) {
           this.init();
-          if (this.ctx.state !== "running") {
-            this.ctx.resume().catch(() => {});
-          }
+          await this.resume();
           this.stop(0.035);
 
           const bus = this.ctx.createGain();
@@ -2467,7 +2480,7 @@
           const voice = { bus, sources: [] };
           this.activeVoice = voice;
 
-          let startAt = this.ctx.currentTime + 0.04;
+          let startAt = this.ctx.currentTime + 0.08;
           for (const note of song.notes) {
             if (note.frequency) {
               this.scheduleNote(note, startAt, voice);
@@ -2523,6 +2536,7 @@
         timerId: null,
         rafId: null,
         phase: "idle",
+        sessionId: 0,
         song: null,
         songLabel: "",
         finalSong: null,
@@ -2534,6 +2548,7 @@
 
       let toastTimer = null;
       let previewTimer = null;
+      let scheduleTickBusy = false;
 
       function showToast(message) {
         toast.textContent = message;
@@ -2845,73 +2860,89 @@
         showToast(error.message || "The browser could not play the melody.");
       }
 
-      function scheduleTick() {
-        if (!state.running) return;
-        const now = performance.now();
+      async function scheduleTick() {
+        if (!state.running || scheduleTickBusy) return;
+        scheduleTickBusy = true;
+        const sessionId = state.sessionId;
 
-        if (state.phase === "delayed" && now < state.scheduleStartAt) {
-          renderRunning(now);
-          return;
-        }
+        try {
+          const now = performance.now();
 
-        if (state.phase === "delayed") {
-          state.phase = "running";
-          showRunningState();
-        }
+          if (state.phase === "delayed" && now < state.scheduleStartAt) {
+            renderRunning(now);
+            return;
+          }
 
-        if (state.endingPending) {
+          if (state.phase === "delayed") {
+            state.phase = "running";
+            showRunningState();
+          }
+
+          if (state.endingPending) {
+            if (now >= state.nextPlayAt - 2) {
+              try {
+                await audio.play(state.finalSong);
+              } catch (error) {
+                abortSchedule(error);
+                return;
+              }
+              if (!state.running || sessionId !== state.sessionId) {
+                audio.stop();
+                return;
+              }
+              state.endingPending = false;
+              state.endingPlayed = true;
+              finishSchedule();
+            } else {
+              renderRunning(now);
+            }
+            return;
+          }
+
           if (now >= state.nextPlayAt - 2) {
+            const isFinalPlay = Boolean(state.finalSong && state.finalMode === "replace" && state.playsDone + 1 >= state.total);
+            const songToPlay = isFinalPlay ? state.finalSong : state.song;
             try {
-              audio.play(state.finalSong);
+              await audio.play(songToPlay);
             } catch (error) {
               abortSchedule(error);
               return;
             }
-            state.endingPending = false;
-            state.endingPlayed = true;
-            finishSchedule();
-          } else {
-            renderRunning(now);
-          }
-          return;
-        }
-
-        if (now >= state.nextPlayAt - 2) {
-          const isFinalPlay = Boolean(state.finalSong && state.finalMode === "replace" && state.playsDone + 1 >= state.total);
-          const songToPlay = isFinalPlay ? state.finalSong : state.song;
-          try {
-            audio.play(songToPlay);
-          } catch (error) {
-            abortSchedule(error);
-            return;
-          }
-
-          state.playsDone += 1;
-          updateCounter();
-
-          if (state.playsDone >= state.total) {
-            if (state.finalSong && state.finalMode === "extra") {
-              state.nextPlayAt += state.intervalMs;
-              if (state.nextPlayAt <= now + 50) {
-                state.nextPlayAt = now + state.intervalMs;
-              }
-              state.endingPending = true;
-              transport.classList.add("is-ending");
-              showEndingPendingState();
-              renderRunning(now);
+            if (!state.running || sessionId !== state.sessionId) {
+              audio.stop();
               return;
             }
-            finishSchedule();
-            return;
+
+            const afterPlay = performance.now();
+            state.playsDone += 1;
+            updateCounter();
+
+            if (state.playsDone >= state.total) {
+              if (state.finalSong && state.finalMode === "extra") {
+                state.nextPlayAt += state.intervalMs;
+                if (state.nextPlayAt <= afterPlay + 50) {
+                  state.nextPlayAt = afterPlay + state.intervalMs;
+                }
+                state.endingPending = true;
+                transport.classList.add("is-ending");
+                showEndingPendingState();
+                renderRunning(afterPlay);
+                return;
+              }
+              finishSchedule();
+              return;
+            }
+
+            state.nextPlayAt += state.intervalMs;
+            if (state.nextPlayAt <= afterPlay + 50) {
+              state.nextPlayAt = afterPlay + state.intervalMs;
+            }
           }
 
-          state.nextPlayAt += state.intervalMs;
-          if (state.nextPlayAt <= now + 50) {
-            state.nextPlayAt = now + state.intervalMs;
-          }
+          if (state.running) renderRunning(performance.now());
+        } finally {
+          scheduleTickBusy = false;
         }
-
-        renderRunning(now);
       }
 
       function finishSchedule() {
@@ -3007,6 +3038,7 @@
         clearTimeout(previewTimer);
         resetPreviewButtons();
         state.running = true;
+        state.sessionId += 1;
         state.intervalSec = interval;
         state.intervalMs = interval * 1000;
         state.total = total;
@@ -3046,6 +3078,7 @@
 
       function stopSchedule({ notify = false } = {}) {
         const wasRunning = state.running;
+        state.sessionId += 1;
         state.running = false;
         clearSessionTimers();
         audio.stop();
@@ -3064,7 +3097,7 @@
         if (state.running) return;
         try {
           await audio.resume();
-          audio.play(song);
+          await audio.play(song);
         } catch (error) {
           showToast("Audio preview could not start. Try another click.");
           return;
@@ -3312,6 +3345,14 @@
         }
         if (state.running) scheduleTick();
       });
+
+      if ("audioSession" in navigator && typeof navigator.audioSession.addEventListener === "function") {
+        navigator.audioSession.addEventListener("statechange", () => {
+          if (navigator.audioSession.state === "active" && state.running && !document.hidden) {
+            audio.resume().then(() => scheduleTick()).catch(() => {});
+          }
+        });
+      }
 
       loadSettings();
 

@@ -1,4 +1,4 @@
-const CACHE_NAME = "song-scheduler-phone-2026-12-05-4";
+const CACHE_NAME = "song-scheduler-phone-2026-12-05-5";
 const APP_SHELL = [
   "./",
   "./index.html",
