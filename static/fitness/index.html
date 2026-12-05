@@ -1934,7 +1934,7 @@
             </div>
             <div class="delay-row">
               <div class="number-field">
-                <input id="delayInput" type="number" min="0" max="3600" step="1" inputmode="numeric" value="0" data-setting>
+                <input id="delayInput" type="number" min="0" max="3600" step="1" inputmode="numeric" value="10" data-setting>
                 <span class="number-suffix">seconds</span>
               </div>
               <div class="preset-row delay-preset-row" role="group" aria-label="Start delay presets">
@@ -3147,7 +3147,7 @@
         intervalInput.value = Number.isFinite(interval) && interval >= 1 ? String(interval) : "5";
 
         const delay = Number(settings.delay);
-        delayInput.value = String(Number.isFinite(delay) ? clamp(delay, 0, 3600) : 0);
+        delayInput.value = String(Number.isFinite(delay) ? clamp(delay, 0, 3600) : 10);
 
         const plays = Math.round(Number(settings.plays));
         playsInput.value = Number.isFinite(plays) && plays >= 1 ? String(plays) : "5";
@@ -3314,6 +3314,17 @@
       });
 
       loadSettings();
+
+      // Apply the 10-second default once on every device. The user can change it later.
+      try {
+        if (!localStorage.getItem("song-scheduler:delay-default-10-v1")) {
+          delayInput.value = "10";
+          localStorage.setItem("song-scheduler:delay-default-10-v1", "1");
+          saveSettings();
+        }
+      } catch (error) {
+        // Local storage can be unavailable in private browsing.
+      }
 
       // Phone edition keeps a fixed, known-good audio configuration.
       songSelect.value = "chime";
