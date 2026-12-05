@@ -2366,6 +2366,16 @@
             throw new Error("This browser does not support the Web Audio API.");
           }
 
+          // iOS routes Web Audio through the ambient category by default, which can be
+          // silenced by the Ring/Silent switch. Declare media playback where supported.
+          if ("audioSession" in navigator) {
+            try {
+              navigator.audioSession.type = "playback";
+            } catch (error) {
+              // Audio Session API is optional and may reject outside a user gesture.
+            }
+          }
+
           this.ctx = new AudioContextClass();
           this.master = this.ctx.createGain();
           this.master.gain.value = this.volume;
@@ -2381,10 +2391,34 @@
           compressor.connect(this.ctx.destination);
         },
 
+        unlock() {
+          try {
+            if ("audioSession" in navigator) {
+              navigator.audioSession.type = "playback";
+            }
+            this.init();
+            if (this.ctx.state !== "running") {
+              this.ctx.resume().catch(() => {});
+            }
+
+            // A one-sample source inside the gesture is the most reliable Safari unlock.
+            const buffer = this.ctx.createBuffer(1, 1, this.ctx.sampleRate);
+            const source = this.ctx.createBufferSource();
+            source.buffer = buffer;
+            source.connect(this.ctx.destination);
+            source.start(0);
+          } catch (error) {
+            // startSchedule() performs the strict audio-state check and reports failures.
+          }
+        },
+
         async resume() {
           this.init();
-          if (this.ctx.state === "suspended") {
+          if (this.ctx.state !== "running") {
             await this.ctx.resume();
+          }
+          if (this.ctx.state !== "running") {
+            throw new Error("Safari is still blocking audio.");
           }
         },
 
@@ -2421,6 +2455,9 @@
 
         play(song) {
           this.init();
+          if (this.ctx.state !== "running") {
+            this.ctx.resume().catch(() => {});
+          }
           this.stop(0.035);
 
           const bus = this.ctx.createGain();
@@ -2909,6 +2946,7 @@
 
       async function startSchedule() {
         if (state.running || state.starting) return;
+        audio.unlock();
 
         const interval = Number(intervalInput.value);
         if (!Number.isFinite(interval) || interval < 1 || interval > 86400) {
@@ -2961,7 +2999,7 @@
         } catch (error) {
           state.starting = false;
           startBtn.disabled = false;
-          showToast("The browser could not unlock audio. Try clicking Start loop again.");
+          showToast("Sound is blocked. Turn off the iPhone Ring/Silent switch, raise media volume, then tap Start again.");
           return;
         }
 
@@ -3253,11 +3291,26 @@
 
       previewBtn.addEventListener("click", previewSong);
       finalPreviewBtn.addEventListener("click", previewFinalSong);
+      startBtn.addEventListener("pointerdown", () => audio.unlock(), { passive: true });
       startBtn.addEventListener("click", startSchedule);
       stopBtn.addEventListener("click", () => stopSchedule({ notify: true }));
 
-      document.addEventListener("visibilitychange", () => {
-        if (!document.hidden && state.running) scheduleTick();
+      document.addEventListener("pointerdown", () => {
+        if (audio.ctx && audio.ctx.state !== "running") {
+          audio.ctx.resume().catch(() => {});
+        }
+      }, { passive: true });
+
+      document.addEventListener("visibilitychange", async () => {
+        if (document.hidden) return;
+        if (audio.ctx) {
+          try {
+            await audio.resume();
+          } catch (error) {
+            if (state.running) showToast("Tap Start again to restore sound after backgrounding.");
+          }
+        }
+        if (state.running) scheduleTick();
       });
 
       loadSettings();
